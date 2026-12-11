@@ -10,14 +10,11 @@ RUN apt-get update && apt-get install -y \
 COPY api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy entire project
-COPY . .
+# Copy the backend only; keep local environment files and frontend out of the image.
+COPY api ./api
+RUN mkdir -p /app/data
 
 ENV IS_DOCKER=1
 
-# Script to run both Backend and Frontend
-RUN echo "#!/bin/sh\npython3 -m uvicorn api.main:app --host 0.0.0.0 --port 8000 & \npython3 -m streamlit run UI/app.py --server.port 7860 --server.address 0.0.0.0 --server.enableCORS false --server.enableXsrfProtection false" > start.sh
-RUN chmod +x start.sh
-
 EXPOSE 7860
-CMD ["./start.sh"]
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "7860"]

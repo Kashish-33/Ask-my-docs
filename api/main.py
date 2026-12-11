@@ -1,4 +1,5 @@
 from fastapi import FastAPI, UploadFile, File
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import os
 import sys
@@ -23,7 +24,24 @@ import numpy as np
 
 load_dotenv()
 
+frontend_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "FRONTEND_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if origin.strip()
+]
+if "*" in frontend_origins:
+    raise ValueError("FRONTEND_ORIGINS must not include wildcard origins.")
+
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=frontend_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 client_db = chromadb.PersistentClient(path="./data/chromadb_rag")
 collection = client_db.get_or_create_collection(name="my_pdf_docs")
